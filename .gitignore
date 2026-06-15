@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+google-credentials.json
+google-token.json
+
+# внутренняя база знаний Зерокодера — НЕ публикуем (используем knowledge.example/)
+/knowledge/
+# рантайм-данные: отобранные письма
+/learned/examples.json

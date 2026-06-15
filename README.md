@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ИИ-копирайтер
 
-## Getting Started
+Веб-приложение, которое из короткого брифа генерирует готовую маркетинговую рассылку уровня профессионального копирайтера — по правилам, тону бренда и базе знаний. Работает в браузере, в диалоговом режиме: уточнения, правки, перегенерация, адаптация под каналы и выгрузка результата в Google Docs.
 
-First, run the development server:
+> Учебный проект. Внутренние данные бренда (продукты, цены, голос клиента, эталоны) в репозиторий **не входят** — вместо них обезличенные примеры в `knowledge.example/`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Скриншоты
+
+**Форма брифа**
+![Форма брифа](screenshots/01-forma.png)
+
+**Множественный выбор сегментов аудитории**
+![Выбор сегментов](screenshots/02-vybor-segmentov.png)
+
+**Готовая рассылка**
+![Генерация](screenshots/03-generaciya.png)
+
+## Основная функция
+
+**Вход:** бриф через форму — отправитель, целевая аудитория (мультивыбор), каналы (email / канал / бот), тип рассылки, информация об активности (можно приложить ссылку на Google-документ или таблицу — приложение само их прочитает, включая вложенные ссылки и все вкладки), кол-во писем и пожелания.
+
+**Выход:** готовый email (10 вариантов темы, прехедер, тело по структуре) с соблюдением тона и правил; после утверждения — адаптация под остальные каналы; серия писем по одному; выгрузка в Google-документ одной кнопкой.
+
+**Инструменты:** языковая модель Claude (Anthropic), база знаний (правила, продукты и ЦА, голос клиента, эталоны), Google Drive/Docs/Sheets, библиотека отобранных продюсером писем (подмешивается в работу ИИ).
+
+## Минимальный функционал (MVP)
+
+Реализовано:
+- Форма брифа с выпадающими списками и свободными полями.
+- Генерация рассылки по правилам и тону бренда.
+- Диалоговый режим: уточняющие вопросы, правки, перегенерация.
+- Адаптация под каналы после утверждения email.
+- Серия писем — по очереди.
+- Чтение приложенных Google-документов и таблиц (с заходом по вложенным ссылкам).
+- Потоковый вывод текста.
+- Выгрузка результата в Google Docs.
+- Библиотека эталонов («дообучение» на отобранных письмах).
+- Вход по общему паролю.
+
+Планы:
+- Вход каждого сотрудника под своим Google (доки в общую папку команды).
+- Авто-обновление базы знаний аналитикой открываемости рассылок.
+- Умный отбор эталонов по каналу и типу рассылки.
+
+## Технологии
+
+- **Язык:** TypeScript.
+- **Фреймворк:** Next.js 16 (React 19, App Router) — интерфейс и серверные API-маршруты; среда Node.js.
+- **Интерфейс:** Tailwind CSS v4, системный шрифт (эстетика iOS/macOS).
+- **ИИ:** Claude API через `@anthropic-ai/sdk`, модель `claude-opus-4-8`; потоковая генерация, адаптивное обдумывание, кэширование системного промпта.
+- **Google:** `googleapis` (Drive/Docs/Sheets) — чтение приложенных файлов и создание готовых документов; OAuth.
+- **Форматы ответов:** текст рассылки — потоком (Markdown-стиль); внутренние API — JSON; выгрузка — ссылка на Google-документ.
+
+## Структура
+
+```
+app/                  страницы и API-маршруты
+  api/generate        генерация (поток)
+  api/export-doc      выгрузка в Google Docs
+  api/save-example    сохранение эталона
+  api/login           вход по паролю
+  login/              страница входа
+lib/                  движок генерации, чтение Google, библиотека эталонов
+middleware.ts         гейт по паролю
+knowledge.example/    обезличенные примеры базы знаний
+skill/                Claude Code скил ИИ-копирайтера
+scripts/              одноразовая авторизация Google
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Скил (Claude Code)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+В папке [`skill/`](skill/SKILL.md) — скил ИИ-копирайтера: упаковывает логику генерации рассылок (алгоритм, тон, форматы по каналам, правила достоверности) в формате Claude Code. Его можно подключить как отдельный навык, независимо от веб-приложения.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Локальный запуск
 
-## Learn More
+```bash
+npm install
+cp -r knowledge.example knowledge   # заполни своими данными
+cp .env.example .env.local          # вставь ключ Claude и т.д.
+npm run dev                          # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+Для выгрузки в Google Docs — одноразовая авторизация: положи OAuth-ключ Google в `google-credentials.json` и выполни `node scripts/google-auth.mjs`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Деплой
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Production-сборка собирается локально (`npm run build`) и доставляется на сервер (Node.js + pm2 + nginx). Приложение слушает `127.0.0.1:3000`, доступ — по HTTPS через обратный прокси.
